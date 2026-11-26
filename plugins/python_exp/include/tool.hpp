@@ -1,7 +1,7 @@
 #pragma once
 
-#include <filesystem>
 #include <cmd/var_snapshot.hpp>
+#include <filesystem>
 #include <interfaces/tool.hpp>
 #include <multivalue.hpp>
 #include <python3.14/Python.h>
@@ -83,4 +83,6 @@ public:
   bool isValid() const { return valid; }
 
   bool isLoaded() const { return loaded; }
+
+  const std::map<std::string, std::string> getDescs() const override { return {descs.begin(), descs.end()}; }
 };

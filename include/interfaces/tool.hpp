@@ -5,6 +5,7 @@
 #pragma once
 
 #include <interfaces/mod.hpp>
+#include <map>
 #include <string>
 #include <uuid.hpp>
 #include <vector>
@@ -59,6 +60,13 @@ public:
    * @return A HeartBeat function that can be called to check the tool's status.
    */
   virtual std::function<bool(Session &)> getHeartBeat() { return {}; };
+
+  /**
+   * @brief Get the tool's envronment variables descriptions.
+   *
+   * @return A map of environment variable names to their descriptions.
+   */
+  virtual const std::map<std::string, std::string> getDescs() const { return {}; };
 };
 
 } // namespace explo

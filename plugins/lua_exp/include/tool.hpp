@@ -32,6 +32,7 @@ class luaTool final : public ITool {
   std::optional<args::Command> cmd;
   std::vector<std::tuple<args::ValueFlagBase *, luaFlagtype>> flags;
   std::unordered_map<std::string, luaVartype> varTypes;
+  std::map<std::string, std::string> varDescriptions;
   cmd::VarSnapshot varSnap; // preserves published variables across suppress()/invoke()
   lua_State *L;
   LTW lua;
@@ -103,6 +104,13 @@ public:
     LTW desc;
     try {
       desc = lua["desc"].as<LTW>();
+      for (const auto &[key, value] : desc.iterate()) {
+        if (value.is<std::string>()) {
+          varDescriptions[key] = value.as<std::string>();
+        } else {
+          this->logger->warn("Value for key '{}' in 'desc' table is not a string, skipping.", key);
+        }
+      }
     } catch (std::bad_variant_access &e) {
       this->logger->warn("Failed to retrieve 'desc' table for tool '{}' with error: {}", name, e.what());
     }
@@ -125,6 +133,8 @@ public:
   ModuleType getModuleType() const override { return ModuleType::TOOL; }
 
   bool cmdCheck() override;
+
+  const std::map<std::string, std::string> getDescs() const override { return varDescriptions; }
 
   const uuids::uuid getUUID() override {
     if (lua["uuid"].is<std::monostate>()) {

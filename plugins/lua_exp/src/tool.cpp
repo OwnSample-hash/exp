@@ -58,26 +58,23 @@ void luaTool::initialize(initArgs &args) {
   if (makeCommand.is<bool>() && makeCommand.as<bool>()) {
     this->cmd.emplace(*args.parser, this->name, "Run " + this->name + "'s tool main function", [&](args::Subparser &s) {
       auto vars = this->lua["vars"];
-      auto decs_raw = this->lua["desc"];
-      if (!vars.is<LTW>() && !decs_raw.is<LTW>()) {
-        this->logger->warn("Lua tool {} has no 'vars' table", name);
+      if (!vars.is<LTW>()) {
+        this->logger->info("Lua tool {} has no 'vars' table", name);
         return;
       }
-      auto decs = decs_raw.as<LTW>();
       for (const auto &[key, value] : vars.as<LTW>().iterate()) {
         this->logger->trace("Lua variable: '{}'", key);
         if (value.is<std::string>()) {
           this->flags.emplace_back(std::make_tuple(
-              new args::ValueFlag<std::string>(s, key, decs[key].as<std::string>(), {key}, value.as<std::string>()),
+              new args::ValueFlag<std::string>(s, key, varDescriptions[key], {key}, value.as<std::string>()),
               luaFlagtype::STRING));
         } else if (value.is<lua_Number>()) {
           this->flags.emplace_back(std::make_tuple(
-              new args::ValueFlag<lua_Number>(s, key, decs[key].as<std::string>(), {key}, value.as<lua_Number>()),
+              new args::ValueFlag<lua_Number>(s, key, varDescriptions[key], {key}, value.as<lua_Number>()),
               luaFlagtype::NUMBER));
         } else if (value.is<bool>()) {
-          this->flags.emplace_back(
-              std::make_tuple(new args::ValueFlag<bool>(s, key, decs[key].as<std::string>(), {key}, value.as<bool>()),
-                              luaFlagtype::BOOLEAN));
+          this->flags.emplace_back(std::make_tuple(
+              new args::ValueFlag<bool>(s, key, varDescriptions[key], {key}, value.as<bool>()), luaFlagtype::BOOLEAN));
         } else {
           const char *type_name = abi::__cxa_demangle(typeid(value).name(), nullptr, nullptr, nullptr);
           this->logger->warn("Lua variable: '{}' of type '{}' cannot be set via command line", key, type_name);

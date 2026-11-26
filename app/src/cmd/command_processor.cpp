@@ -1,7 +1,10 @@
 #include <algorithm>
 #include <cmd.hpp>
 #include <fstream>
+#include <interfaces/tool.hpp>
 #include <stdexcept>
+
+extern thread_local explo::ITool *currentTool;
 
 namespace explo {
 namespace cmd {
@@ -127,9 +130,24 @@ CommandProcessor::CommandProcessor() {
       }
       if (!toolVars.empty()) {
         out += "\nTool-specific variables:\n";
-        for (auto &n : toolVars) {
-          auto v = ec.vars->get(n);
-          out += n + "=" + (v ? v->toString() : "") + "\n";
+        if (currentTool && currentTool->getDescs().size() > 0) {
+          for (auto &n : toolVars) {
+            auto v = ec.vars->get(n);
+            std::string desc = currentTool->getDescs().count(n.substr(toolPrefix.size())) > 0
+                                   ? currentTool->getDescs().at(n.substr(toolPrefix.size()))
+                                   : "";
+            out += n + "=" + (v ? v->toString() : "") + (desc.empty() ? "" : "  # " + desc) + "\n";
+          }
+        } else if (currentTool && currentTool->getDescs().size() == 0) {
+          for (auto &n : toolVars) {
+            auto v = ec.vars->get(n);
+            out += n + "=" + (v ? v->toString() : "") + "\n";
+          }
+        } else if (!currentTool) {
+          for (auto &n : toolVars) {
+            auto v = ec.vars->get(n);
+            out += n + "=" + (v ? v->toString() : "") + "\n";
+          }
         }
       }
       return out;
